@@ -51,6 +51,7 @@ export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):P
  const n=primary.page;
  const response=await fetch('/api/mushaf/'+n,{cache:'no-store',credentials:'same-origin',signal});
  if(!response.ok)invalid('API HTTP '+response.status);
+ if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))invalid('API response not JSON; check preview login');
  const lines=officialLines(primary,await response.json());
  const faces=await Promise.all([
   font('rihla-qf-color-'+n,TAJWEED_CDN+'p'+n+'.woff2',signal,QF_OFFICIAL_FONT_HASHES[n-1]),

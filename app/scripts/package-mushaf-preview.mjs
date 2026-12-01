@@ -17,6 +17,7 @@ for(const name of names){
 }
 await rm(target,{recursive:true,force:true});
 for(const name of names){const path=resolve(target,name);await mkdir(dirname(path),{recursive:true});await copyFile(resolve(source,name),path)}
-await writeFile(resolve(target,'index.html'),'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./mushaf-preview.html"><title>رحلة — معاينة المصحف</title><p><a href="./mushaf-preview.html">فتح قارئ المصحف التجريبي</a></p></html>');
+await copyFile(resolve(target,'mushaf-preview.html'),resolve(target,'mushaf-official.html'));
+await writeFile(resolve(target,'index.html'),'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./mushaf-official.html"><title>رحلة — معاينة المصحف</title><p><a href="./mushaf-official.html">فتح قارئ المصحف التجريبي</a></p></html>');
 await writeFile(resolve(target,'.nojekyll'),'');
 console.log('Packaged isolated Mushaf preview: '+names.length+' reader assets');
