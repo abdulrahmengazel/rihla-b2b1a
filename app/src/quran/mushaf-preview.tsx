@@ -16,7 +16,8 @@ function savedPage(){try{const p=Number(localStorage.getItem(storageKey));return
 function normalizePage(value:string){return Number(value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0)))}
 function Preview(){
  const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
- const [tajweed,TJ]=useState(false);
+ const official=new URLSearchParams(location.search).get('source')==='qf';
+ const [tajweed,TJ]=useState(official);
  const [theme,H]=useState(()=>readMushafTheme(localStorage)),[themeNotice,TN]=useState('');
  function setTheme(next:MushafTheme){H(next);try{writeMushafTheme(localStorage,next);TN('')}catch{TN('تعذر حفظ المظهر على الجهاز')}}
  const start=useRef<{x:number;y:number}|null>(null);
@@ -31,7 +32,7 @@ function Preview(){
  return <main className="mushaf-preview" data-theme={theme} onKeyDown={e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA','SUMMARY'].includes((e.target as HTMLElement).tagName)||open||modal)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
  <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>المصحف — معاينة</strong><span>{page} / {PAGE_COUNT}</span></header>
  <section className="mushaf-preview-reading" onTouchStart={e=>{const t=e.changedTouches[0];start.current={x:t.clientX,y:t.clientY}}} onTouchCancel={()=>start.current=null} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)go(page+(dx>0?1:-1))}}>
- <MushafPageView page={page} selected={selected} playing={audio.track?.key} onVerse={chooseVerse} bookmarks={bookmarks} tajweed={tajweed}/>
+ <MushafPageView page={page} selected={selected} playing={audio.track?.key} onVerse={chooseVerse} bookmarks={bookmarks} tajweed={tajweed} official={official}/>
  </section>
  <footer className="mushaf-preview-toolbar"><button disabled={page===1} onClick={()=>go(page-1)}>السابق</button><span>{selected?'الآية '+selected:'صفحة '+page}</span><button disabled={page===PAGE_COUNT} onClick={()=>go(page+1)}>التالي</button></footer>
  <MushafAudioControls engine={audio} page={page} selected={selected}/>
