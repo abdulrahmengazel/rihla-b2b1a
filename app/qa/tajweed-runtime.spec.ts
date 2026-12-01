@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {parseTajweedCatalog,reconcileColoredPage,TAJWEED_CDN} from '../src/quran/mushaf-tajweed';
+import {QCF4_REVISION} from '../src/quran/mushaf-source';
+const root=resolve(process.env.MUSHAF_RESEARCH_ROOT??'..');
+const fixture=(p:string)=>resolve(root,p);
+const source=(n:number)=>JSON.parse(readFileSync(fixture('qcf4-audit/pages/'+String(n).padStart(3,'0')+'.json'),'utf8'));
+const catalog=()=>parseTajweedCatalog(readFileSync(fixture('tajweed-candidate/data/words.csv'),'utf8'),readFileSync(fixture('tajweed-candidate/data/qpc_mapping.csv'),'utf8'));
+test.use({serviceWorkers:'block'});
+test('runtime mapper preserves every source line across all 604 pages',()=>{const c=catalog();let count=0;for(let n=1;n<=604;n++){const p=source(n);const result=reconcileColoredPage(p,c.get(n)!);expect(result.length).toBe(p.lines.length);count+=result.flatMap(l=>l.words).filter(w=>w.colored).length}expect(count).toBe(83668);const p=source(176);const rows=c.get(176)!;expect(()=>reconcileColoredPage(p,rows.slice(1))).toThrow();});
+test('reader opt-in, color rendering, navigation, bad font fallback and retry',async({page})=>{
+ await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/'+QCF4_REVISION+'/pages/**',r=>r.fulfill({path:fixture('qcf4-audit/pages/'+new URL(r.request().url()).pathname.split('/').at(-1)),contentType:'application/json',headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@'+QCF4_REVISION+'/fonts-woff2/**',r=>r.fulfill({path:fixture('qcf4-audit/fonts-woff2/'+new URL(r.request().url()).pathname.split('/').at(-1)),contentType:'font/woff2',headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://raw.githubusercontent.com/hussainsajib/qpc-v4-mushaf-bundle/f84ccb5688d5404748a0d38e6c53e09df4469ec9/data/**',r=>r.fulfill({path:fixture('tajweed-candidate/data/'+new URL(r.request().url()).pathname.split('/').at(-1)),contentType:'text/csv',headers:{'access-control-allow-origin':'*'}}));
+ let bad=true;
+ await page.route(TAJWEED_CDN+'**',r=>{const name=new URL(r.request().url()).pathname.split('/').at(-1);return name==='p2.woff2'&&bad?r.fulfill({body:'bad',headers:{'access-control-allow-origin':'*'}}):r.fulfill({path:fixture('tajweed-candidate/fonts/qpcv4/'+name),contentType:'font/woff2',headers:{'access-control-allow-origin':'*'}})});
+ await page.goto('/mushaf-preview.html');
+ const sheet=page.locator('.mushaf-sheet');await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'تفعيل التجويد التجريبي'}).click();
+ await expect(sheet).toHaveAttribute('data-tajweed-mode','color',{timeout:25000});await expect(sheet.locator('[data-tajweed=true]')).toHaveCount(36);
+ await page.getByRole('button',{name:'التالي',exact:true}).click();
+ await expect(page.getByText('تعذر التحقق من الخط الملون؛ يظهر المصحف العادي.')).toBeVisible();await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+ bad=false;await page.getByRole('button',{name:'إعادة محاولة التلوين'}).click();await expect(sheet).toHaveAttribute('data-tajweed-mode','color');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'إيقاف التجويد التجريبي'}).click();await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+ await page.reload();await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+});

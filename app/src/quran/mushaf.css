@@ -46,3 +46,6 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
 .mushaf-theme-picker>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 
 .mushaf-downloads{display:grid;gap:10px;border:1px solid var(--reader-outline);border-radius:16px;padding:12px;margin:12px 0}.mushaf-downloads h2,.mushaf-downloads p{margin:0}.mushaf-downloads dl{display:grid;gap:4px;margin:0}.mushaf-downloads dl>div{display:flex;justify-content:space-between}.mushaf-downloads dd{margin:0}.mushaf-preview-drawer .mushaf-download-check{display:flex;align-items:center;gap:8px}.mushaf-preview-drawer .mushaf-download-check input{width:auto;min-height:unset}.mushaf-downloads progress{width:100%}
+
+/* Keep the unverified color palette on a light reading surface, independent of system theme. */
+.mushaf-preview .mushaf-sheet[data-tajweed-mode=color]{background:#fff;color:#222;color-scheme:light}.mushaf-sheet[data-tajweed-mode=color] .mushaf-glyph{white-space:pre;font-palette:normal}.mushaf-tajweed-status{margin:3px 12px;text-align:center;font-size:.78rem;line-height:1.4}.mushaf-tajweed-status button{min-height:32px}.mushaf-preview-reading:has(.mushaf-tajweed-status){grid-template-rows:minmax(0,1fr) auto}.mushaf-theme-picker p{font-size:.82rem;line-height:1.5}

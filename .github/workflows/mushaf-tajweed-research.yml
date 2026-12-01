@@ -7,6 +7,11 @@ on:
       - '.github/workflows/mushaf-tajweed-research.yml'
       - 'app/qa/build-tajweed-visual-fixtures.py'
       - 'app/qa/tajweed-visual-research.spec.ts'
+      - 'app/qa/tajweed-runtime.spec.ts'
+      - 'app/qa/tajweed-cdn.spec.ts'
+      - 'app/src/quran/mushaf-tajweed*.ts'
+      - 'app/src/quran/MushafPageView.tsx'
+      - 'app/src/quran/mushaf-preview.tsx'
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,7 +47,7 @@ jobs:
         working-directory: app
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - run: npx playwright test qa/tajweed-visual-research.spec.ts
+      - run: npx playwright test qa/tajweed-visual-research.spec.ts qa/tajweed-runtime.spec.ts qa/tajweed-cdn.spec.ts
         working-directory: app
         env:
           MUSHAF_RESEARCH_ROOT: ${{ github.workspace }}
