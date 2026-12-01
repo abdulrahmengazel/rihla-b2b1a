@@ -2,7 +2,7 @@ import {createQfClient} from '../../server/qf-content.mjs';
 let client;
 export default async function handler(request,context){
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
- const respond=(body,status)=>Response.json(body,{status,headers});
+ const respond=(body,status)=>Response.json(body,{status,headers:status===200?{...headers,'X-Rihla-Source':'quran-foundation'}:headers});
  if(request.method!=='GET')return respond({error:'Method not allowed'},405);
  // This development endpoint is deliberately restricted to the authenticated preview team.
  if(!context.user?.id)return respond({error:'Preview login required'},403);
