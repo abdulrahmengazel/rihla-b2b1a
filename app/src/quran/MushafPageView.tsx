@@ -20,9 +20,9 @@ function Line({line,onVerse,selected,playing,bookmarks}:{line:MushafLine|Colored
 type LoadState={page:number;status:'loading'}|{page:number;status:'error'}|{page:number;status:'ready';data:MushafPage};
 export function MushafPageView({page,onVerse,selected,playing,bookmarks,tajweed=false}:{page:number;tajweed?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]}){
  const [attempt,R]=useState(0),[state,S]=useState<LoadState>({page,status:'loading'});
- const [colorAttempt,CA]=useState(0),[color,C]=useState<{data:MushafPage;lines?:ColoredLine[];error?:boolean}>();
+ const [colorAttempt,CA]=useState(0),[color,C]=useState<{data:MushafPage;lines?:ColoredLine[];error?:string}>();
  const primary=state.status==='ready'&&state.page===page?state.data:undefined;
- useEffect(()=>{if(!tajweed||!primary){C(undefined);return}let active=true;let face:FontFace|undefined;C({data:primary});void loadColoredPage(primary).then(result=>{if(!active)return;face=result.face;document.fonts.add(face);C({data:primary,lines:result.lines})},()=>{if(active)C({data:primary,error:true})});return()=>{active=false;if(face)document.fonts.delete(face)}},[tajweed,primary,colorAttempt]);
+ useEffect(()=>{if(!tajweed||!primary){C(undefined);return}let active=true;const controller=new AbortController();let face:FontFace|undefined;C({data:primary});void loadColoredPage(primary,controller.signal).then(result=>{if(!active)return;face=result.face;document.fonts.add(face);C({data:primary,lines:result.lines})},error=>{if(active)C({data:primary,error:error instanceof Error?error.message:'Unknown error'})});return()=>{active=false;controller.abort();if(face)document.fonts.delete(face)}},[tajweed,primary,colorAttempt]);
  useEffect(()=>{let current=true;S({page,status:'loading'});(async()=>{try{const data=await loadMushafPage(page);await loadPageFonts(data);if(current)S({page,status:'ready',data})}catch{if(current)S({page,status:'error'})}})();return()=>{current=false}},[page,attempt]);
  if(state.page!==page||state.status==='loading')return <div className="mushaf-message" role="status">جارٍ تحميل صفحة المصحف والخطوط…</div>;
  if(state.status==='error')return <div className="mushaf-message" role="alert">تعذر عرض الصفحة بالخط الصحيح. <button type="button" onClick={()=>R(a=>a+1)}>إعادة المحاولة</button></div>;
@@ -33,5 +33,5 @@ export function MushafPageView({page,onVerse,selected,playing,bookmarks,tajweed=
  <header className="mushaf-sheet-meta">{data.surahs.map(s=>s.name_arabic).join(' · ')}</header>
  <div className="mushaf-lines">{lines.map(line=><Line key={line.line} line={line} onVerse={onVerse} selected={selected} playing={playing} bookmarks={bookmarks}/>)}</div>
  <footer className="mushaf-sheet-meta">{page.toLocaleString('ar-EG')}</footer>
- </article>{tajweed&&<p className="mushaf-tajweed-status" role="status">{currentColor?.lines?'التجويد الملون — معاينة غير معتمدة':currentColor?.error?<>تعذر التحقق من الخط الملون؛ يظهر المصحف العادي. <button type="button" onClick={()=>CA(a=>a+1)}>إعادة محاولة التلوين</button></>:'جارٍ التحقق من الخط الملون؛ يظهر المصحف العادي مؤقتاً.'}</p>}</>
+ </article>{tajweed&&<p className="mushaf-tajweed-status" role="status">{currentColor?.lines?'التجويد الملون — معاينة غير معتمدة':currentColor?.error?<>تعذر التحقق من الخط الملون؛ يظهر المصحف العادي. <small className="mushaf-tajweed-diagnostic" dir="ltr">p{page}: {currentColor.error}</small> <button type="button" onClick={()=>CA(a=>a+1)}>إعادة محاولة التلوين</button></>:'جارٍ التحقق من الخط الملون؛ يظهر المصحف العادي مؤقتاً.'}</p>}</>
 }
