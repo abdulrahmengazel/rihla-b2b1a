@@ -31,7 +31,7 @@ function Preview(){
  const audio=useMushafAudio(p=>{if(p!==page)move(p)});
  function go(p:number){if(!pageNumber(p))return;audio.stop();move(p)}
  return <main className="mushaf-preview" data-theme={theme} onKeyDown={e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA','SUMMARY'].includes((e.target as HTMLElement).tagName)||open||modal)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
- <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>{official?'المصحف الرسمي · QF 02':'المصحف — معاينة'}</strong><span>{page} / {PAGE_COUNT}</span></header>
+ <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>{official?'المصحف الرسمي · QF 03':'المصحف — معاينة'}</strong><span>{page} / {PAGE_COUNT}</span></header>
  <section className="mushaf-preview-reading" onTouchStart={e=>{const t=e.changedTouches[0];start.current={x:t.clientX,y:t.clientY}}} onTouchCancel={()=>start.current=null} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)go(page+(dx>0?1:-1))}}>
  <MushafPageView page={page} selected={selected} playing={audio.track?.key} onVerse={chooseVerse} bookmarks={bookmarks} tajweed={tajweed} official={official}/>
  </section>

@@ -1,5 +1,5 @@
 import {type MushafPage,verseKey} from './mushaf-repository';
-import {type ColoredGlyph,type ColoredLine,verified,TAJWEED_CDN} from './mushaf-tajweed';
+import {type ColoredGlyph,type ColoredLine,verified,gitBlobHash,TAJWEED_CDN} from './mushaf-tajweed';
 import {QF_OFFICIAL_FONT_HASHES} from './mushaf-qf-font-hashes';
 const fontBase='https://verses.quran.foundation/fonts/quran/';
 const names='rihla-qf-surah-names',unicode='rihla-qf-uthmanic';
@@ -47,6 +47,30 @@ async function font(name:string,url:string,signal?:AbortSignal,hash?:string){
  const bytes=hash?await verified(url,hash,signal):await (async()=>{const r=await fetch(url,{signal,cache:'default'});if(!r.ok)invalid('Font unavailable');return r.arrayBuffer()})();
  const f=new FontFace(name,bytes);await f.load();if(f.status!=='loaded')invalid('Font decode');return f;
 }
+// Always bypass stale browser/CDN cache entries for the audited font revision.
+// The same-origin fallback is restricted to the private preview, and both paths
+// must match the exact audited bytes before a FontFace is constructed.
+async function officialColorFont(n:number,signal?:AbortSignal){
+ const expected=QF_OFFICIAL_FONT_HASHES[n-1],family='rihla-qf-color-'+n;
+ if(!expected)invalid('Missing font revision');
+ const url=TAJWEED_CDN+'p'+n+'.woff2?rihla_rev='+expected;
+ let diagnostic='unavailable';
+ for(const path of [url,'/api/mushaf-font/'+n+'?rev='+expected]){
+  signal?.throwIfAborted();
+  try{
+   const timeout=AbortSignal.timeout(20000);
+   const response=await fetch(path,{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
+   if(!response.ok){diagnostic='HTTP '+response.status;continue}
+   const bytes=await response.arrayBuffer();
+   const received=await gitBlobHash(bytes);
+   if(received!==expected){diagnostic='revision '+received.slice(0,12)+' != '+expected.slice(0,12);continue}
+   const face=new FontFace(family,bytes);await face.load();
+   if(face.status!=='loaded')invalid('Font decode');
+   signal?.throwIfAborted();return face;
+  }catch(error){if(signal?.aborted)throw error;diagnostic=error instanceof Error?error.message:'Font unavailable'}
+ }
+ return invalid('Color font p'+n+' ('+diagnostic+'); expected '+expected.slice(0,12));
+}
 export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
  const n=primary.page;
  const response=await fetch('/api/mushaf/'+n,{cache:'no-store',credentials:'same-origin',signal});
@@ -54,7 +78,7 @@ export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):P
  if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))invalid('API response not JSON; check preview login');
  const lines=officialLines(primary,await response.json());
  const faces=await Promise.all([
-  font('rihla-qf-color-'+n,TAJWEED_CDN+'p'+n+'.woff2',signal,QF_OFFICIAL_FONT_HASHES[n-1]),
+  officialColorFont(n,signal),
   font(unicode,fontBase+'hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2',signal),
   font(names,fontBase+'surah-names/v1/sura_names.woff2',signal)
  ]);
